@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring Hujan Bandung</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0f1e;
+      --surface: #111827;
+      --surface2: #1a2234;
+      --border: #1e2d45;
+      --accent-rain: #38bdf8;
+      --accent-wet: #0ea5e9;
+      --accent-dry: #22d3ee;
+      --danger: #f43f5e;
+      --warn: #fb923c;
+      --ok: #34d399;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --mono: 'Space Mono', monospace;
+      --body: 'DM Sans', sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--body);
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 20% 0%, rgba(56,189,248,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 100%, rgba(14,165,233,0.05) 0%, transparent 50%);
+    }
+
+    /* HEADER */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(17,24,39,0.8);
+      backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 100;
+    }
+
+    .logo {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent-rain), #0369a1);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo-text {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--accent-rain);
+    }
+    .logo-sub {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    .header-right {
+      display: flex; align-items: center; gap: 16px;
+    }
+    .live-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(52,211,153,0.1);
+      border: 1px solid rgba(52,211,153,0.3);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-family: var(--mono);
+      color: var(--ok);
+    }
+    .live-dot {
+      width: 7px; height: 7px;
+      background: var(--ok);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    #last-update {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    /* MAIN */
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px;
+    }
+
+    /* STATS ROW */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+    }
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .stat-icon { font-size: 32px; opacity: 0.6; }
+
+    /* SENSOR GRID */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .section-title {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    .refresh-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .refresh-btn:hover {
+      border-color: var(--accent-rain);
+      color: var(--accent-rain);
+    }
+
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+
+    .sensor-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      cursor: pointer;
+      transition: all 0.25s;
+      position: relative;
+      overflow: hidden;
+      animation: fadeSlideIn 0.4s ease both;
+    }
+    .sensor-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: 14px 14px 0 0;
+    }
+    .sensor-card.hujan::before { background: linear-gradient(90deg, var(--accent-rain), #0284c7); }
+    .sensor-card.basah::before { background: linear-gradient(90deg, var(--warn), #f97316); }
+    .sensor-card.kering::before { background: linear-gradient(90deg, var(--ok), #059669); }
+
+    .sensor-card:hover {
+      border-color: var(--accent-rain);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(56,189,248,0.1);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .card-lokasi {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card-id {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .status-badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-family: var(--mono);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .status-badge.HUJAN  { background: rgba(56,189,248,0.15); color: var(--accent-rain); border: 1px solid rgba(56,189,248,0.3); }
+    .status-badge.BASAH  { background: rgba(251,146,60,0.15); color: var(--warn); border: 1px solid rgba(251,146,60,0.3); }
+    .status-badge.KERING { background: rgba(52,211,153,0.15); color: var(--ok); border: 1px solid rgba(52,211,153,0.3); }
+
+    /* Gauge bar */
+    .gauge-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      display: flex; justify-content: space-between;
+    }
+    .gauge-value {
+      font-family: var(--mono);
+      color: var(--text);
+      font-weight: 700;
+    }
+    .gauge-track {
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .gauge-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.6s ease;
+    }
+    .HUJAN  .gauge-fill { background: linear-gradient(90deg, var(--accent-rain), #0284c7); }
+    .BASAH  .gauge-fill { background: linear-gradient(90deg, var(--warn), #f97316); }
+    .KERING .gauge-fill { background: linear-gradient(90deg, var(--ok), #059669); }
+
+    .card-footer {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-top: 4px;
+    }
+
+    /* HISTORY PANEL */
+    .history-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .history-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .history-title {
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--text);
+    }
+    .location-select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .location-select:focus { outline: none; border-color: var(--accent-rain); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 12px 24px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    td {
+      padding: 12px 24px;
+      border-bottom: 1px solid rgba(30,45,69,0.5);
+      color: var(--text);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(56,189,248,0.03); }
+    td.mono { font-family: var(--mono); font-size: 12px; }
+
+    /* EMPTY STATE */
+    .empty-state {
+      text-align: center;
+      padding: 60px;
+      color: var(--muted);
+    }
+    .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    /* LOADING */
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    @media (max-width: 768px) {
+      main { padding: 16px; }
+      .stats-row { grid-template-columns: 1fr; }
+      header { padding: 14px 16px; }
+      .logo-text { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🌧</div>
+    <div>
+      <div class="logo-text">RAIN MONITOR</div>
+      <div class="logo-sub">Bandung Smart City</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div> LIVE</div>
+    <div id="last-update">—</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- STATS -->
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card">
+      <div><div class="stat-label">Total Lokasi</div><div class="stat-value" id="stat-total">—</div></div>
+      <div class="stat-icon">📍</div>
+    </div>
+    <div class="stat-card">
+      <div><div class="stat-label">Sedang Hujan</div><div class="stat-value" id="stat-hujan" style="color:var(--accent-rain)">—</div></div>
+      <div class="stat-icon">🌧</div>
+    </div>
+    <div class="stat-card">
+      <div><div class="stat-label">Cuaca Cerah</div><div class="stat-value" id="stat-kering" style="color:var(--ok)">—</div></div>
+      <div class="stat-icon">☀️</div>
+    </div>
+  </div>
+
+  <!-- SENSOR CARDS -->
+  <div class="section-header">
+    <div class="section-title">Status Sensor Real-Time</div>
+    <button class="refresh-btn" onclick="loadSemua()">↻ Refresh</button>
+  </div>
+  <div class="sensor-grid" id="sensor-grid">
+    <div class="loading">Memuat data sensor…</div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="section-header" style="margin-top:8px">
+    <div class="section-title">Riwayat Data</div>
+  </div>
+  <div class="history-panel">
+    <div class="history-header">
+      <div class="history-title" id="history-title">Pilih lokasi</div>
+      <select class="location-select" id="lokasi-select" onchange="loadHistory(this.value)">
+        <option value="">— Pilih Lokasi —</option>
+      </select>
+    </div>
+    <div id="history-table-wrapper">
+      <div class="empty-state"><div class="icon">📋</div><p>Klik kartu lokasi di atas untuk lihat riwayat</p></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  const API_SEMUA   = '/api/semua';
+  const API_HISTORY = (lokasi) => `/api/history/${encodeURIComponent(lokasi)}`;
+
+  function statusClass(status) {
+    if (!status) return 'kering';
+    const s = status.toUpperCase();
+    if (s.includes('HUJAN')) return 'hujan';
+    if (s.includes('BASAH')) return 'basah';
+    return 'kering';
+  }
+
+  function gaugePercent(itensitas) {
+    return Math.min(100, Math.max(0, parseInt(itensitas) || 0));
+  }
+
+  function renderCards(data) {
+    const grid = document.getElementById('sensor-grid');
+    if (!data || data.length === 0) {
+      grid.innerHTML = `<div class="empty-state"><div class="icon">📡</div><p>Belum ada data sensor masuk</p></div>`;
+      return;
+    }
+
+    // Update stats
+    document.getElementById('stat-total').textContent  = data.length;
+    document.getElementById('stat-hujan').textContent  = data.filter(d => d.status && d.status.toUpperCase().includes('HUJAN')).length;
+    document.getElementById('stat-kering').textContent = data.filter(d => d.status && d.status.toUpperCase().includes('KERING')).length;
+
+    // Update select options
+    const sel = document.getElementById('lokasi-select');
+    const existing = [...sel.options].map(o => o.value);
+    data.forEach(d => {
+      if (!existing.includes(d.lokasi)) {
+        const opt = document.createElement('option');
+        opt.value = d.lokasi; opt.textContent = d.lokasi;
+        sel.appendChild(opt);
+      }
+    });
+
+    grid.innerHTML = data.map((d, i) => {
+      const cls   = statusClass(d.status);
+      const pct   = gaugePercent(d.itensitas);
+      const badge = (d.status || 'KERING').toUpperCase();
+      return `
+        <div class="sensor-card ${cls}" style="animation-delay:${i * 0.07}s" onclick="loadHistory('${d.lokasi}')">
+          <div class="card-header">
+            <div>
+              <div class="card-lokasi">${d.lokasi}</div>
+              <div class="card-id">#${d.id || '—'}</div>
+            </div>
+            <div class="status-badge ${badge}">${badge}</div>
+          </div>
+          <div class="gauge-label">
+            <span>Intensitas</span>
+            <span class="gauge-value">${d.itensitas}</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-fill" style="width:${pct}%"></div>
+          </div>
+          <div class="card-footer">
+            🕐 ${d.waktu || '—'}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function loadSemua() {
+    try {
+      const res  = await fetch(API_SEMUA);
+      const data = await res.json();
+      renderCards(data);
+      document.getElementById('last-update').textContent =
+        'Update: ' + new Date().toLocaleTimeString('id-ID');
+    } catch (e) {
+      document.getElementById('sensor-grid').innerHTML =
+        `<div class="empty-state"><div class="icon">⚠️</div><p>Gagal ambil data: ${e.message}</p></div>`;
+    }
+  }
+
+  async function loadHistory(lokasi) {
+    if (!lokasi) return;
+    document.getElementById('lokasi-select').value = lokasi;
+    document.getElementById('history-title').textContent = `Riwayat — ${lokasi}`;
+    document.getElementById('history-table-wrapper').innerHTML =
+      `<div class="loading">Memuat riwayat ${lokasi}…</div>`;
+    try {
+      const res  = await fetch(API_HISTORY(lokasi));
+      const rows = await res.json();
+      if (!rows || rows.length === 0) {
+        document.getElementById('history-table-wrapper').innerHTML =
+          `<div class="empty-state"><div class="icon">📭</div><p>Belum ada data untuk ${lokasi}</p></div>`;
+        return;
+      }
+      document.getElementById('history-table-wrapper').innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Lokasi</th>
+              <th>Intensitas</th>
+              <th>Status</th>
+              <th>Waktu</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => {
+              const badge = (r.status || 'KERING').toUpperCase();
+              return `
+                <tr>
+                  <td class="mono">${r.id}</td>
+                  <td>${r.lokasi}</td>
+                  <td class="mono">${r.itensitas}</td>
+                  <td><span class="status-badge ${badge}">${badge}</span></td>
+                  <td class="mono">${r.waktu}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    } catch (e) {
+      document.getElementById('history-table-wrapper').innerHTML =
+        `<div class="empty-state"><div class="icon">⚠️</div><p>Gagal ambil riwayat: ${e.message}</p></div>`;
+    }
+  }
+
+  // Auto-refresh tiap 10 detik
+  loadSemua();
+  setInterval(loadSemua, 10000);
+</script>
+
+</body>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitoring Hujan</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: sans-serif;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    h1 { font-size: 22px; margin-bottom: 32px; color: #94a3b8; }
+    .card {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 40px 48px;
+      text-align: center;
+      min-width: 320px;
+      border: 1px solid #334155;
+    }
+    .status {
+      font-size: 36px;
+      font-weight: bold;
+      margin-bottom: 24px;
+    }
+    .KERING          { color: #f59e0b; }
+    .GERIMIS_RINGAN  { color: #38bdf8; }
+    .GERIMIS         { color: #3b82f6; }
+    .HUJAN           { color: #6366f1; }
+    .HUJAN_DERAS     { color: #ec4899; }
+
+    .bar-wrap {
+      background: #0f172a;
+      border-radius: 99px;
+      height: 14px;
+      width: 100%;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .bar {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #38bdf8, #6366f1);
+      transition: width 0.8s ease;
+    }
+    .persen {
+      font-size: 48px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+    .label-persen { color: #64748b; font-size: 13px; margin-bottom: 24px; }
+    .dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-right: 6px;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.2; }
+    }
+    .live { color: #64748b; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>Monitoring Sensor Hujan</h1>
+  <div class="card">
+    <div class="status" id="status">KERING</div>
+    <div class="persen" id="persen">0%</div>
+    <div class="label-persen">Intensitas hujan</div>
+    <div class="bar-wrap">
+      <div class="bar" id="bar" style="width:0%"></div>
+    </div>
+    <div class="live"><span class="dot"></span>Live update tiap 1 detik</div>
+  </div>
+
+  <script>
+    function update() {
+  fetch('/api/data')
+    .then(r => r.json())
+    .then(d => {
+      const statusEl = document.getElementById('status');
+      const persenEl = document.getElementById('persen');
+      const barEl    = document.getElementById('bar');
+
+      statusEl.textContent = d.status;
+      persenEl.textContent = d.itensitas + '%';
+      barEl.style.width    = d.itensitas + '%';
+
+      statusEl.className = 'status ' + d.status.replace(' ', '_');
+    });
+}
+
+update();
+setInterval(update, 1000);
+  </script>
+</body>
+</html>
